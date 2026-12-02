@@ -18,7 +18,7 @@ public sealed record Snapshot(
     public static Snapshot Parse(string json) =>
         JsonSerializer.Deserialize<Snapshot>(json, Options) ?? throw new JsonException("Empty snapshot");
 
-    /// <summary>Position of the track flagged isCurrent, or -1 when the playlist is empty.</summary>
+    /// <summary>Position of the track flagged isCurrent, or -1 when no track is (empty or finished playlist).</summary>
     public int CurrentIndex
     {
         get

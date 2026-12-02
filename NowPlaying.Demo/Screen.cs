@@ -31,7 +31,8 @@ public static class Screen
         var current = snapshot.Current;
         if (current == null)
         {
-            text.AppendLine("  The playlist is empty.");
+            // empty, or the playlist ran to its end and the DJ has not picked a track yet
+            text.AppendLine(snapshot.Playlist.Count == 0 ? "  The playlist is empty." : "  No track is cued.");
             return text.ToString();
         }
 

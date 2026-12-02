@@ -77,13 +77,14 @@ Each track:
 | `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `durationMs` | Length after the DJ's tempo change |
 | `isCortina` | Whether the DJ's app treats it as a cortina |
-| `isCurrent` | `true` on exactly one track: the one playing, paused, about to start, or cued. Absent on all others |
+| `isCurrent` | `true` on at most one track: the one playing, paused, about to start, or cued. Absent on all others |
 
 Things to know:
 
 - **`waiting` is the silence between two tracks.** The track marked `isCurrent` is already
   the one about to start, and `remainingMs` counts down to its start.
-- **`stopped` still has a current track**: the one that will play when the DJ presses play.
+- **`stopped` usually has a current track**: the one that will play when the DJ presses
+  play. After the playlist has played to its end, no track is current until the DJ picks one.
 - **An empty playlist** is `"playlist":[]` with no current track.
 - **Tracks the app cannot play are left out** (missing or broken files), so the next track
   is simply the entry after the current one.
