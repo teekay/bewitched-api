@@ -1,0 +1,86 @@
+using System.Text;
+
+namespace NowPlaying.Demo;
+
+/// <summary>Turns a snapshot into the text shown in the terminal.</summary>
+public static class Screen
+{
+    public static string Waiting(IEnumerable<Endpoint> endpoints)
+    {
+        var text = new StringBuilder();
+        text.AppendLine("Waiting for the app...");
+        text.AppendLine();
+        text.AppendLine("Start Cabeceo or Bewitched and switch on");
+        text.AppendLine("Settings > CONNECTED > \"Let other programs on this computer read the playlist\".");
+        text.AppendLine();
+        text.AppendLine("Looking at:");
+        foreach (var endpoint in endpoints)
+        {
+            text.AppendLine($"  {endpoint.Address}");
+        }
+
+        return text.ToString();
+    }
+
+    public static string Render(Snapshot snapshot, DateTime utcNow)
+    {
+        var text = new StringBuilder();
+        text.AppendLine($"{snapshot.App} {snapshot.AppVersion} · {snapshot.State}");
+        text.AppendLine();
+
+        var current = snapshot.Current;
+        if (current == null)
+        {
+            text.AppendLine("  The playlist is empty.");
+            return text.ToString();
+        }
+
+        text.AppendLine($"  {(current.IsCortina ? "Cortina: " : "")}{Title(current)}");
+        text.AppendLine($"  {Details(current)}");
+        text.AppendLine($"  {Clock(snapshot, utcNow)}");
+        text.AppendLine();
+
+        var tanda = Tanda.Current(snapshot);
+        if (tanda != null) text.AppendLine($"  Tanda:   {tanda.Position} of {tanda.Count}");
+
+        var upcoming = Tanda.Upcoming(snapshot);
+        if (upcoming != null)
+        {
+            var first = upcoming.Tracks[0];
+            text.AppendLine($"  Up next: {Join(first.Genre, first.Artist)} ({upcoming.Count} tracks)");
+        }
+        else if (snapshot.Next is { } next)
+        {
+            text.AppendLine($"  Next:    {(next.IsCortina ? "cortina" : Join(Title(next), next.Artist))}");
+        }
+
+        return text.ToString();
+    }
+
+    private static string Clock(Snapshot snapshot, DateTime utcNow)
+    {
+        // between polls, count down locally from the moment the snapshot was taken
+        var elapsed = Math.Max(0, (long)(utcNow - snapshot.At.ToUniversalTime()).TotalMilliseconds);
+        return snapshot.State switch
+        {
+            "playing" => $"-{Time(snapshot.RemainingMs - elapsed)}",
+            "waiting" => $"starts in {Time(snapshot.RemainingMs - elapsed)}",
+            "paused" => $"paused at {Time(snapshot.PositionMs)}, -{Time(snapshot.RemainingMs)}",
+            _ => "not playing"
+        };
+    }
+
+    private static string Time(long millis)
+    {
+        var time = TimeSpan.FromMilliseconds(Math.Max(0, millis));
+        return $"{(int)time.TotalMinutes}:{time.Seconds:00}";
+    }
+
+    private static string Title(Track track) =>
+        track.Title.Length > 0 ? track.Title : Path.GetFileNameWithoutExtension(track.Path);
+
+    // the app sends "0" for an untagged year
+    private static string Details(Track track) => Join(track.Artist, track.Genre, track.Year == "0" ? "" : track.Year);
+
+    private static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => p.Length > 0));
+}
