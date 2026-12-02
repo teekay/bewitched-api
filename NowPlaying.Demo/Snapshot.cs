@@ -6,6 +6,7 @@ namespace NowPlaying.Demo;
 public sealed record Snapshot(
     int V,
     string App,
+    string Platform,
     string AppVersion,
     DateTime At,
     IReadOnlyDictionary<string, Deck> Decks)

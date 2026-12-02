@@ -23,8 +23,8 @@ This repository holds the description of the API and a small demo client you can
 
 | App | Windows (named pipe) | Linux (Unix socket) | macOS (Unix socket) |
 | --- | --- | --- | --- |
-| Cabeceo for Windows | `\\.\pipe\cabeceo-now-playing` | | |
-| Cabeceo (cross-platform) | `\\.\pipe\cabeceo-avalonia-now-playing` | `~/.local/share/cabeceo/now-playing.sock` | `~/Library/Application Support/Cabeceo/now-playing.sock` |
+| Cabeceo | `\\.\pipe\cabeceo-now-playing` | `~/.local/share/cabeceo/now-playing.sock` | `~/Library/Application Support/Cabeceo/now-playing.sock` |
+| Cabeceo, `win-next` build | `\\.\pipe\cabeceo-next-now-playing` | | |
 | Bewitched | `\\.\pipe\bewitched-now-playing` | | |
 
 On Linux, `~/.local/share` is `$XDG_DATA_HOME` when that is set. If you do not know which
@@ -51,7 +51,7 @@ The app has several decks. Each deck has a state and a playlist; each playlist h
 | `staging` | Where the DJ prepares and pre-listens (the Preparation tab) | Bewitched |
 
 ```json
-{"v":1,"app":"bewitched","appVersion":"2.1.0-beta.5","at":"2026-12-02T21:14:03.120Z",
+{"v":1,"app":"bewitched","platform":"win","appVersion":"2.1.0-beta.5","at":"2026-12-02T21:14:03.120Z",
  "decks":{
    "live":{
      "state":"playing","positionMs":41000,"remainingMs":131000,
@@ -74,7 +74,8 @@ The app has several decks. Each deck has a state and a playlist; each playlist h
 | Field | Meaning |
 | --- | --- |
 | `v` | Format version. `1` today |
-| `app` | `cabeceo`, `cabeceo-avalonia` or `bewitched` |
+| `app` | `cabeceo` or `bewitched` |
+| `platform` | Which build of the app: `win`, `win-next`, `osx-arm64`, `osx-x64` or `linux-x64` |
 | `appVersion` | Version of the app |
 | `at` | When the snapshot was taken (UTC) |
 | `decks` | The decks, by name. A deck the app does not have is simply not there |

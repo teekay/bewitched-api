@@ -17,7 +17,7 @@ public sealed record Endpoint(string App, string Address)
             return
             [
                 new Endpoint("cabeceo", "cabeceo-now-playing"),
-                new Endpoint("cabeceo-avalonia", "cabeceo-avalonia-now-playing"),
+                new Endpoint("cabeceo", "cabeceo-next-now-playing"),
                 new Endpoint("bewitched", "bewitched-now-playing")
             ];
         }
@@ -27,14 +27,14 @@ public sealed record Endpoint(string App, string Address)
         {
             return
             [
-                new Endpoint("cabeceo-avalonia",
+                new Endpoint("cabeceo",
                     Path.Combine(home, "Library", "Application Support", "Cabeceo", "now-playing.sock"))
             ];
         }
 
         var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         if (string.IsNullOrEmpty(dataHome)) dataHome = Path.Combine(home, ".local", "share");
-        return [new Endpoint("cabeceo-avalonia", Path.Combine(dataHome, "cabeceo", "now-playing.sock"))];
+        return [new Endpoint("cabeceo", Path.Combine(dataHome, "cabeceo", "now-playing.sock"))];
     }
 
     /// <summary>

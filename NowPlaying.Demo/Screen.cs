@@ -28,13 +28,13 @@ public static class Screen
         var deck = snapshot.Deck(deckName);
         if (deck == null)
         {
-            text.AppendLine($"{snapshot.App} {snapshot.AppVersion}");
+            text.AppendLine($"{snapshot.App} {snapshot.AppVersion} ({snapshot.Platform})");
             text.AppendLine();
             text.AppendLine($"  This app has no '{deckName}' deck. It has: {string.Join(", ", snapshot.Decks.Keys)}");
             return text.ToString();
         }
 
-        text.AppendLine($"{snapshot.App} {snapshot.AppVersion} · {deckName} deck · {deck.State}");
+        text.AppendLine($"{snapshot.App} {snapshot.AppVersion} ({snapshot.Platform}) · {deckName} deck · {deck.State}");
         text.AppendLine();
 
         var current = deck.Current;
