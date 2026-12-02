@@ -37,11 +37,19 @@ public static class Screen
         text.AppendLine($"{snapshot.App} {snapshot.AppVersion} ({snapshot.Platform}) · {deckName} deck · {deck.State}");
         text.AppendLine();
 
+        if (deck.Playlists.Count > 1)
+        {
+            var names = deck.Playlists.Select((p, i) =>
+                (p.Name.Length > 0 ? p.Name : $"#{i + 1}") + (p.IsActive ? " (active)" : ""));
+            text.AppendLine($"  Playlists: {string.Join(", ", names)}");
+            text.AppendLine();
+        }
+
         var current = deck.Current;
         if (current == null)
         {
             // empty, or the playlist ran to its end and the DJ has not picked a track yet
-            text.AppendLine(deck.Playlist.Tracks.Count == 0 ? "  The playlist is empty." : "  No track is cued.");
+            text.AppendLine(deck.Tracks.Count == 0 ? "  The playlist is empty." : "  No track is cued.");
             return text.ToString();
         }
 

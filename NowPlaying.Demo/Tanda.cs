@@ -14,7 +14,7 @@ public sealed record Tanda(int Position, IReadOnlyList<Track> Tracks)
     /// </summary>
     public static Tanda? Current(Deck deck)
     {
-        var playlist = deck.Playlist.Tracks;
+        var playlist = deck.Tracks;
         var index = deck.CurrentIndex;
         if (index < 0 || playlist[index].IsCortina || !playlist.Any(t => t.IsCortina)) return null;
 
@@ -26,7 +26,7 @@ public sealed record Tanda(int Position, IReadOnlyList<Track> Tracks)
     /// <summary>The tanda that follows a cortina. Null unless a cortina is current and tracks follow it.</summary>
     public static Tanda? Upcoming(Deck deck)
     {
-        var playlist = deck.Playlist.Tracks;
+        var playlist = deck.Tracks;
         var index = deck.CurrentIndex;
         if (index < 0 || !playlist[index].IsCortina) return null;
 

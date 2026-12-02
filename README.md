@@ -42,7 +42,8 @@ instant. Try again on your next poll.
 
 ## The snapshot
 
-The app has several decks. Each deck has a state and a playlist; each playlist has tracks.
+The app has several decks. Each deck has a state and one or more playlists; each playlist
+has tracks. One playlist per deck is active: the one the deck plays from.
 
 | Deck | What it is | Which apps |
 | --- | --- | --- |
@@ -55,17 +56,23 @@ The app has several decks. Each deck has a state and a playlist; each playlist h
  "decks":{
    "live":{
      "state":"playing","positionMs":41000,"remainingMs":131000,
-     "playlist":{"tracks":[
-       {"path":"/music/Di Sarli/Bahia Blanca.flac","title":"Bahía Blanca","artist":"Carlos Di Sarli",
-        "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1957","grouping":"",
-        "comment":"","bpm":62,"durationMs":172000,"isCortina":false,"isCurrent":true},
-       {"path":"/music/Di Sarli/El amanecer.flac","title":"El amanecer","artist":"Carlos Di Sarli",
-        "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1954","grouping":"",
-        "comment":"","bpm":60,"durationMs":158000,"isCortina":false}
-     ]}
-   },
-   "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,"playlist":{"tracks":[]}},
-   "staging":{"state":"stopped","positionMs":0,"remainingMs":0,"playlist":{"tracks":[]}}
+     "playlists":[
+       {"name":"","isActive":true,"tracks":[
+         {"path":"/music/Di Sarli/Bahia Blanca.flac","title":"Bahía Blanca","artist":"Carlos Di Sarli",
+          "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1957","grouping":"",
+          "comment":"","bpm":62,"durationMs":172000,"isCortina":false,"isCurrent":true},
+         {"path":"/music/Di Sarli/El amanecer.flac","title":"El amanecer","artist":"Carlos Di Sarli",
+          "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1954","grouping":"",
+          "comment":"","bpm":60,"durationMs":158000,"isCortina":false}
+       ]}
+     ]},
+   "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,
+               "playlists":[{"name":"","isActive":true,"tracks":[]}]},
+   "staging":{"state":"stopped","positionMs":0,"remainingMs":0,
+              "playlists":[
+                {"name":"Preparation","isActive":false,"tracks":[]},
+                {"name":"Valses 1935.m3u8","isActive":true,"tracks":[]}
+              ]}
  }}
 ```
 
@@ -87,7 +94,15 @@ Each deck:
 | `state` | `playing`, `paused`, `waiting` or `stopped` |
 | `positionMs` | Position in the current track. `0` unless playing or paused |
 | `remainingMs` | The countdown the DJ sees: time left in the track while playing, time left in the gap while waiting, `0` when stopped |
-| `playlist.tracks` | The whole playlist the deck plays from, in order |
+| `playlists` | The deck's playlists. `live` and `cortinas` have one. `staging` has every playlist the DJ has open: the first is always the staging playlist itself, the rest are whatever else is open |
+
+Each playlist:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | What the DJ sees on the tab; empty where the app shows no name. Shown in the DJ's language, so do not match on it |
+| `isActive` | `true` on the playlist the deck plays from. At most one per deck |
+| `tracks` | The whole playlist, in order |
 
 Each track:
 
@@ -98,11 +113,13 @@ Each track:
 | `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `durationMs` | Length after the DJ's tempo change |
 | `isCortina` | Whether the DJ's app treats it as a cortina |
-| `isCurrent` | `true` on at most one track per deck: the one playing, paused, about to start, or cued. Absent on all others |
+| `isCurrent` | `true` on at most one track per deck, always in the active playlist: the one playing, paused, about to start, or cued. Absent on all others |
 
 Things to know:
 
-- **For "what are the dancers hearing", read `decks.live`.**
+- **For "what are the dancers hearing", read `decks.live`** and its active playlist.
+- **On `staging`, the deck's state belongs to the active playlist.** When the DJ pre-listens
+  to a tune in another open playlist, that playlist becomes the active one.
 - **`waiting` is the silence between two tracks.** The track marked `isCurrent` is already
   the one about to start, and `remainingMs` counts down to its start.
 - **`stopped` usually has a current track**: the one that will play when the DJ presses
@@ -116,7 +133,7 @@ Things to know:
   or `grouping`, depending on how the DJ tags their music.
 - **Count down yourself between polls**: `remainingMs` minus the time passed since `at`.
 
-New fields and new decks may appear at any time without `v` changing. If a field is removed
+New fields, decks and playlists may appear at any time without `v` changing. If a field is removed
 or changes meaning, `v` goes up.
 
 ## Minimal clients
@@ -135,7 +152,8 @@ with socket.socket(socket.AF_UNIX) as s:
 
 snapshot = json.loads(data)
 live = snapshot["decks"]["live"]
-current = next((t for t in live["playlist"]["tracks"] if t.get("isCurrent")), None)
+active = next((p for p in live["playlists"] if p["isActive"]), {"tracks": []})
+current = next((t for t in active["tracks"] if t.get("isCurrent")), None)
 print(live["state"], "-", current["title"] if current else "nothing")
 ```
 
