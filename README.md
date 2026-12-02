@@ -42,17 +42,31 @@ instant. Try again on your next poll.
 
 ## The snapshot
 
+The app has several decks. Each deck has a state and a playlist; each playlist has tracks.
+
+| Deck | What it is | Which apps |
+| --- | --- | --- |
+| `live` | What the dancers hear | all |
+| `cortinas` | The DJ's cortinas. In Cabeceo this deck only holds the list and never plays | all |
+| `staging` | Where the DJ prepares and pre-listens (the Preparation tab) | Bewitched |
+
 ```json
-{"v":1,"app":"cabeceo-avalonia","appVersion":"2.1.0-beta.5","at":"2026-12-02T21:14:03.120Z",
- "state":"playing","positionMs":41000,"remainingMs":131000,
- "playlist":[
-   {"path":"/music/Di Sarli/Bahia Blanca.flac","title":"Bahía Blanca","artist":"Carlos Di Sarli",
-    "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1957","grouping":"",
-    "comment":"","bpm":62,"durationMs":172000,"isCortina":false,"isCurrent":true},
-   {"path":"/music/Di Sarli/El amanecer.flac","title":"El amanecer","artist":"Carlos Di Sarli",
-    "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1954","grouping":"",
-    "comment":"","bpm":60,"durationMs":158000,"isCortina":false}
- ]}
+{"v":1,"app":"bewitched","appVersion":"2.1.0-beta.5","at":"2026-12-02T21:14:03.120Z",
+ "decks":{
+   "live":{
+     "state":"playing","positionMs":41000,"remainingMs":131000,
+     "playlist":{"tracks":[
+       {"path":"/music/Di Sarli/Bahia Blanca.flac","title":"Bahía Blanca","artist":"Carlos Di Sarli",
+        "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1957","grouping":"",
+        "comment":"","bpm":62,"durationMs":172000,"isCortina":false,"isCurrent":true},
+       {"path":"/music/Di Sarli/El amanecer.flac","title":"El amanecer","artist":"Carlos Di Sarli",
+        "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1954","grouping":"",
+        "comment":"","bpm":60,"durationMs":158000,"isCortina":false}
+     ]}
+   },
+   "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,"playlist":{"tracks":[]}},
+   "staging":{"state":"stopped","positionMs":0,"remainingMs":0,"playlist":{"tracks":[]}}
+ }}
 ```
 
 (Shown on several lines for reading; the app sends it as one line.)
@@ -63,10 +77,16 @@ instant. Try again on your next poll.
 | `app` | `cabeceo`, `cabeceo-avalonia` or `bewitched` |
 | `appVersion` | Version of the app |
 | `at` | When the snapshot was taken (UTC) |
+| `decks` | The decks, by name. A deck the app does not have is simply not there |
+
+Each deck:
+
+| Field | Meaning |
+| --- | --- |
 | `state` | `playing`, `paused`, `waiting` or `stopped` |
 | `positionMs` | Position in the current track. `0` unless playing or paused |
 | `remainingMs` | The countdown the DJ sees: time left in the track while playing, time left in the gap while waiting, `0` when stopped |
-| `playlist` | The whole playlist, in order |
+| `playlist.tracks` | The whole playlist the deck plays from, in order |
 
 Each track:
 
@@ -77,15 +97,16 @@ Each track:
 | `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `durationMs` | Length after the DJ's tempo change |
 | `isCortina` | Whether the DJ's app treats it as a cortina |
-| `isCurrent` | `true` on at most one track: the one playing, paused, about to start, or cued. Absent on all others |
+| `isCurrent` | `true` on at most one track per deck: the one playing, paused, about to start, or cued. Absent on all others |
 
 Things to know:
 
+- **For "what are the dancers hearing", read `decks.live`.**
 - **`waiting` is the silence between two tracks.** The track marked `isCurrent` is already
   the one about to start, and `remainingMs` counts down to its start.
 - **`stopped` usually has a current track**: the one that will play when the DJ presses
   play. After the playlist has played to its end, no track is current until the DJ picks one.
-- **An empty playlist** is `"playlist":[]` with no current track.
+- **An empty playlist** is `"tracks":[]` with no current track.
 - **Tracks the app cannot play are left out** (missing or broken files), so the next track
   is simply the entry after the current one.
 - **There is no "tanda" field.** Not every DJ plays in tandas. If yours does, a tanda is
@@ -94,8 +115,8 @@ Things to know:
   or `grouping`, depending on how the DJ tags their music.
 - **Count down yourself between polls**: `remainingMs` minus the time passed since `at`.
 
-New fields may appear at any time without `v` changing. If a field is removed or changes
-meaning, `v` goes up.
+New fields and new decks may appear at any time without `v` changing. If a field is removed
+or changes meaning, `v` goes up.
 
 ## Minimal clients
 
@@ -112,8 +133,9 @@ with socket.socket(socket.AF_UNIX) as s:
     data = b"".join(iter(lambda: s.recv(65536), b""))
 
 snapshot = json.loads(data)
-current = next((t for t in snapshot["playlist"] if t.get("isCurrent")), None)
-print(snapshot["state"], "-", current["title"] if current else "nothing")
+live = snapshot["decks"]["live"]
+current = next((t for t in live["playlist"]["tracks"] if t.get("isCurrent")), None)
+print(live["state"], "-", current["title"] if current else "nothing")
 ```
 
 Python, Windows:
@@ -137,7 +159,7 @@ const address = process.platform === "win32"
 let data = "";
 net.connect(address)
   .on("data", chunk => (data += chunk))
-  .on("end", () => console.log(JSON.parse(data).state))
+  .on("end", () => console.log(JSON.parse(data).decks.live.state))
   .on("error", () => console.log("not available right now"));
 ```
 
@@ -145,13 +167,14 @@ net.connect(address)
 
 `NowPlaying.Demo` is a small terminal program with no dependencies beyond the
 [.NET 10 SDK](https://dotnet.microsoft.com/download). It finds the running app, asks once a
-second and shows the current track, a countdown, the position in the tanda and what is next.
+second and shows a deck's current track, a countdown, the position in the tanda and what is next.
 
 ```
 cd NowPlaying.Demo
 dotnet run                      # live view
 dotnet run -- --once            # print one raw snapshot and exit
 dotnet run -- --app bewitched   # only look at one app
+dotnet run -- --deck staging    # show another deck: live (default), cortinas, staging
 dotnet run -- --address <pipe name or socket path>
 dotnet run -- --interval 500    # milliseconds between polls
 ```
@@ -159,7 +182,7 @@ dotnet run -- --interval 500    # milliseconds between polls
 | File | What to read it for |
 | --- | --- |
 | `Endpoint.cs` | The addresses, and the whole protocol: connect, read to the end |
-| `Snapshot.cs` | The fields |
+| `Snapshot.cs` | The decks, playlists and tracks |
 | `Tanda.cs` | Working out the tanda from the cortinas |
 | `Screen.cs` | The countdown between polls |
 

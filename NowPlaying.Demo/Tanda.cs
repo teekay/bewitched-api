@@ -12,10 +12,10 @@ public sealed record Tanda(int Position, IReadOnlyList<Track> Tracks)
     /// The tanda the current track belongs to. Null when the playlist has no cortinas
     /// (the DJ does not work in tandas) or while a cortina is the current track.
     /// </summary>
-    public static Tanda? Current(Snapshot snapshot)
+    public static Tanda? Current(Deck deck)
     {
-        var playlist = snapshot.Playlist;
-        var index = snapshot.CurrentIndex;
+        var playlist = deck.Playlist.Tracks;
+        var index = deck.CurrentIndex;
         if (index < 0 || playlist[index].IsCortina || !playlist.Any(t => t.IsCortina)) return null;
 
         var first = index;
@@ -24,10 +24,10 @@ public sealed record Tanda(int Position, IReadOnlyList<Track> Tracks)
     }
 
     /// <summary>The tanda that follows a cortina. Null unless a cortina is current and tracks follow it.</summary>
-    public static Tanda? Upcoming(Snapshot snapshot)
+    public static Tanda? Upcoming(Deck deck)
     {
-        var playlist = snapshot.Playlist;
-        var index = snapshot.CurrentIndex;
+        var playlist = deck.Playlist.Tracks;
+        var index = deck.CurrentIndex;
         if (index < 0 || !playlist[index].IsCortina) return null;
 
         var tracks = Run(playlist, index + 1);

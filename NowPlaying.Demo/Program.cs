@@ -5,12 +5,14 @@ using NowPlaying.Demo;
 //   now-playing-demo                 find the running app and keep showing what it plays
 //   now-playing-demo --once          print one raw snapshot and exit (exit code 1 if nobody answers)
 //   now-playing-demo --app bewitched only look at one app
+//   now-playing-demo --deck staging  show another deck: live (default), cortinas, staging (Bewitched)
 //   now-playing-demo --address PATH  a pipe name or socket path to use instead of the known ones
 //   now-playing-demo --interval 500  milliseconds between polls (default 1000)
 
 var once = args.Contains("--once");
 var app = Option("--app");
 var address = Option("--address");
+var deck = Option("--deck") ?? "live";
 var interval = int.TryParse(Option("--interval"), out var ms) && ms >= 100 ? ms : 1000;
 
 var endpoints = address != null
@@ -55,7 +57,7 @@ try
             latest = Parse(await FirstAnswer(stop.Token));
         }
 
-        var text = latest == null ? Screen.Waiting(endpoints) : Screen.Render(latest, DateTime.UtcNow);
+        var text = latest == null ? Screen.Waiting(endpoints) : Screen.Render(latest, deck, DateTime.UtcNow);
         if (text != shown)
         {
             shown = text;

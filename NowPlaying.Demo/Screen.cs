@@ -22,35 +22,44 @@ public static class Screen
         return text.ToString();
     }
 
-    public static string Render(Snapshot snapshot, DateTime utcNow)
+    public static string Render(Snapshot snapshot, string deckName, DateTime utcNow)
     {
         var text = new StringBuilder();
-        text.AppendLine($"{snapshot.App} {snapshot.AppVersion} · {snapshot.State}");
+        var deck = snapshot.Deck(deckName);
+        if (deck == null)
+        {
+            text.AppendLine($"{snapshot.App} {snapshot.AppVersion}");
+            text.AppendLine();
+            text.AppendLine($"  This app has no '{deckName}' deck. It has: {string.Join(", ", snapshot.Decks.Keys)}");
+            return text.ToString();
+        }
+
+        text.AppendLine($"{snapshot.App} {snapshot.AppVersion} · {deckName} deck · {deck.State}");
         text.AppendLine();
 
-        var current = snapshot.Current;
+        var current = deck.Current;
         if (current == null)
         {
             // empty, or the playlist ran to its end and the DJ has not picked a track yet
-            text.AppendLine(snapshot.Playlist.Count == 0 ? "  The playlist is empty." : "  No track is cued.");
+            text.AppendLine(deck.Playlist.Tracks.Count == 0 ? "  The playlist is empty." : "  No track is cued.");
             return text.ToString();
         }
 
         text.AppendLine($"  {(current.IsCortina ? "Cortina: " : "")}{Title(current)}");
         text.AppendLine($"  {Details(current)}");
-        text.AppendLine($"  {Clock(snapshot, utcNow)}");
+        text.AppendLine($"  {Clock(deck, snapshot.At, utcNow)}");
         text.AppendLine();
 
-        var tanda = Tanda.Current(snapshot);
+        var tanda = Tanda.Current(deck);
         if (tanda != null) text.AppendLine($"  Tanda:   {tanda.Position} of {tanda.Count}");
 
-        var upcoming = Tanda.Upcoming(snapshot);
+        var upcoming = Tanda.Upcoming(deck);
         if (upcoming != null)
         {
             var first = upcoming.Tracks[0];
             text.AppendLine($"  Up next: {Join(first.Genre, first.Artist)} ({upcoming.Count} tracks)");
         }
-        else if (snapshot.Next is { } next)
+        else if (deck.Next is { } next)
         {
             text.AppendLine($"  Next:    {(next.IsCortina ? "cortina" : Join(Title(next), next.Artist))}");
         }
@@ -58,15 +67,15 @@ public static class Screen
         return text.ToString();
     }
 
-    private static string Clock(Snapshot snapshot, DateTime utcNow)
+    private static string Clock(Deck deck, DateTime takenAt, DateTime utcNow)
     {
         // between polls, count down locally from the moment the snapshot was taken
-        var elapsed = Math.Max(0, (long)(utcNow - snapshot.At.ToUniversalTime()).TotalMilliseconds);
-        return snapshot.State switch
+        var elapsed = Math.Max(0, (long)(utcNow - takenAt.ToUniversalTime()).TotalMilliseconds);
+        return deck.State switch
         {
-            "playing" => $"-{Time(snapshot.RemainingMs - elapsed)}",
-            "waiting" => $"starts in {Time(snapshot.RemainingMs - elapsed)}",
-            "paused" => $"paused at {Time(snapshot.PositionMs)}, -{Time(snapshot.RemainingMs)}",
+            "playing" => $"-{Time(deck.RemainingMs - elapsed)}",
+            "waiting" => $"starts in {Time(deck.RemainingMs - elapsed)}",
+            "paused" => $"paused at {Time(deck.PositionMs)}, -{Time(deck.RemainingMs)}",
             _ => "not playing"
         };
     }
