@@ -54,18 +54,26 @@ public sealed record Deck(string State, long PositionMs, long RemainingMs, IRead
 /// <summary>A playlist on a deck. Only the active one can have a current track.</summary>
 public sealed record Playlist(string Name, bool IsActive, IReadOnlyList<Track> Tracks);
 
+/// <summary>
+/// A track. <see cref="Meta"/> holds the tags as the DJ has them; the app may add more at any time,
+/// so read the ones you need and ignore the rest.
+/// </summary>
 public sealed record Track(
     string Path,
-    string Title,
-    string Artist,
-    string AlbumArtist,
-    string Conductor,
-    string Album,
-    string Genre,
-    string Year,
-    string Grouping,
-    string Comment,
-    int Bpm,
     long DurationMs,
+    int Bpm,
     bool IsCortina,
-    bool IsCurrent = false);
+    IReadOnlyDictionary<string, JsonElement> Meta,
+    bool IsCurrent = false)
+{
+    public string Title => Tag("title");
+    public string Artist => Tag("artist");
+    public string Genre => Tag("genre");
+    public string Year => Tag("year");
+
+    /// <summary>A text tag by name, or "" when the track has none.</summary>
+    public string Tag(string name) =>
+        Meta.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? string.Empty
+            : string.Empty;
+}

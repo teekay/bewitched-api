@@ -58,12 +58,11 @@ has tracks. One playlist per deck is active: the one the deck plays from.
      "state":"playing","positionMs":41000,"remainingMs":131000,
      "playlists":[
        {"name":"","isActive":true,"tracks":[
-         {"path":"/music/Di Sarli/Bahia Blanca.flac","title":"Bahía Blanca","artist":"Carlos Di Sarli",
-          "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1957","grouping":"",
-          "comment":"","bpm":62,"durationMs":172000,"isCortina":false,"isCurrent":true},
-         {"path":"/music/Di Sarli/El amanecer.flac","title":"El amanecer","artist":"Carlos Di Sarli",
-          "albumArtist":"","conductor":"","album":"","genre":"Tango","year":"1954","grouping":"",
-          "comment":"","bpm":60,"durationMs":158000,"isCortina":false}
+         {"path":"/music/Di Sarli/Bahia Blanca.flac","durationMs":172000,"bpm":62,"isCortina":false,"isCurrent":true,
+          "meta":{"title":"Bahía Blanca","artist":"Carlos Di Sarli","albumArtist":"Carlos Di Sarli","conductor":"",
+                  "genre":"Tango","year":"1957","album":"","comment":"","rating":3,"grouping":"","bpm":62,"replayGain":-0.59}},
+         {"path":"/music/Di Sarli/El amanecer.flac","durationMs":158000,"bpm":60,"isCortina":false,
+          "meta":{"title":"El amanecer","artist":"Carlos Di Sarli","genre":"Tango","year":"1954","…":"…"}}
        ]}
      ]},
    "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,
@@ -109,11 +108,22 @@ Each track:
 | Field | Meaning |
 | --- | --- |
 | `path` | The file |
-| `title`, `artist`, `albumArtist`, `conductor`, `album`, `genre`, `year`, `grouping`, `comment` | The tags, as the DJ has them. Always present; empty when not tagged (`year` is `"0"` when not tagged) |
-| `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `durationMs` | Length after the DJ's tempo change |
+| `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `isCortina` | Whether the DJ's app treats it as a cortina |
 | `isCurrent` | `true` on at most one track per deck, always in the active playlist: the one playing, paused, about to start, or cued. Absent on all others |
+| `meta` | The track's tags, as the DJ has them |
+
+`meta` is a dictionary and it will grow: new tags can appear in any app version. Read the
+ones you need and ignore the rest. Today it holds:
+
+| Tag | Meaning |
+| --- | --- |
+| `title`, `artist`, `albumArtist`, `conductor`, `album`, `genre`, `grouping`, `comment` | Text; empty when not tagged |
+| `year` | Text; `"0"` when not tagged |
+| `rating` | The DJ's rating, a whole number; `0` when not rated |
+| `bpm` | The tagged tempo, before any tempo change |
+| `replayGain` | The tagged volume correction in dB |
 
 Things to know:
 
@@ -129,8 +139,8 @@ Things to know:
   is simply the entry after the current one.
 - **There is no "tanda" field.** Not every DJ plays in tandas. If yours does, a tanda is
   the run of tracks between two cortinas; see `NowPlaying.Demo/Tanda.cs`.
-- **There is no "orchestra" or "singer" field.** Use `artist`, `albumArtist`, `conductor`
-  or `grouping`, depending on how the DJ tags their music.
+- **There is no "orchestra" or "singer" tag.** Use `artist`, `albumArtist`, `conductor`
+  or `grouping` in `meta`, depending on how the DJ tags their music.
 - **Count down yourself between polls**: `remainingMs` minus the time passed since `at`.
 
 New fields, decks and playlists may appear at any time without `v` changing. If a field is removed
@@ -154,7 +164,7 @@ snapshot = json.loads(data)
 live = snapshot["decks"]["live"]
 active = next((p for p in live["playlists"] if p["isActive"]), {"tracks": []})
 current = next((t for t in active["tracks"] if t.get("isCurrent")), None)
-print(live["state"], "-", current["title"] if current else "nothing")
+print(live["state"], "-", current["meta"]["title"] if current else "nothing")
 ```
 
 Python, Windows:
@@ -201,7 +211,7 @@ dotnet run -- --interval 500    # milliseconds between polls
 | File | What to read it for |
 | --- | --- |
 | `Endpoint.cs` | The addresses, and the whole protocol: connect, read to the end |
-| `Snapshot.cs` | The decks, playlists and tracks |
+| `Snapshot.cs` | The decks, playlists and tracks, and reading tags from `meta` |
 | `Tanda.cs` | Working out the tanda from the cortinas |
 | `Screen.cs` | The countdown between polls |
 
