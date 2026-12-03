@@ -61,7 +61,6 @@ public sealed record Playlist(string Name, bool IsActive, IReadOnlyList<Track> T
 public sealed record Track(
     string Path,
     long DurationMs,
-    int Bpm,
     bool IsCortina,
     IReadOnlyDictionary<string, JsonElement> Meta,
     bool IsCurrent = false)

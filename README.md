@@ -58,10 +58,10 @@ has tracks. One playlist per deck is active: the one the deck plays from.
      "state":"playing","positionMs":41000,"remainingMs":131000,
      "playlists":[
        {"name":"","isActive":true,"tracks":[
-         {"path":"/music/Di Sarli/Bahia Blanca.flac","durationMs":172000,"bpm":62,"isCortina":false,"isCurrent":true,
+         {"path":"/music/Di Sarli/Bahia Blanca.flac","durationMs":172000,"isCortina":false,"isCurrent":true,
           "meta":{"title":"Bahía Blanca","artist":"Carlos Di Sarli","albumArtist":"Carlos Di Sarli","conductor":"",
                   "genre":"Tango","year":"1957","album":"","comment":"","rating":3,"grouping":"","bpm":62,"replayGain":-0.59}},
-         {"path":"/music/Di Sarli/El amanecer.flac","durationMs":158000,"bpm":60,"isCortina":false,
+         {"path":"/music/Di Sarli/El amanecer.flac","durationMs":158000,"isCortina":false,
           "meta":{"title":"El amanecer","artist":"Carlos Di Sarli","genre":"Tango","year":"1954","…":"…"}}
        ]}
      ]},
@@ -109,7 +109,6 @@ Each track:
 | --- | --- |
 | `path` | The file |
 | `durationMs` | Length after the DJ's tempo change |
-| `bpm` | Tempo after the DJ's tempo change; `0` when unknown |
 | `isCortina` | Whether the DJ's app treats it as a cortina |
 | `isCurrent` | `true` on at most one track per deck, always in the active playlist: the one playing, paused, about to start, or cued. Absent on all others |
 | `meta` | The track's tags, as the DJ has them |
@@ -122,7 +121,7 @@ ones you need and ignore the rest. Today it holds:
 | `title`, `artist`, `albumArtist`, `conductor`, `album`, `genre`, `grouping`, `comment` | Text; empty when not tagged |
 | `year` | Text; `"0"` when not tagged |
 | `rating` | The DJ's rating, a whole number; `0` when not rated |
-| `bpm` | The tagged tempo, before any tempo change |
+| `bpm` | The tagged tempo; `0` when not tagged |
 | `replayGain` | The tagged volume correction in dB |
 
 Things to know:
