@@ -56,6 +56,7 @@ public static class Screen
         text.AppendLine($"  {(current.IsCortina ? "Cortina: " : "")}{Title(current)}");
         text.AppendLine($"  {Details(current)}");
         text.AppendLine($"  {Clock(deck, snapshot.At, utcNow)}");
+        text.AppendLine($"  playlist ends in {Time(deck.PlaylistRemainingMs - (deck.State is "playing" or "waiting" ? Elapsed(snapshot.At, utcNow) : 0))}");
         text.AppendLine();
 
         var tanda = Tanda.Current(deck);
@@ -77,8 +78,7 @@ public static class Screen
 
     private static string Clock(Deck deck, DateTime takenAt, DateTime utcNow)
     {
-        // between polls, count down locally from the moment the snapshot was taken
-        var elapsed = Math.Max(0, (long)(utcNow - takenAt.ToUniversalTime()).TotalMilliseconds);
+        var elapsed = Elapsed(takenAt, utcNow);
         return deck.State switch
         {
             "playing" => $"-{Time(deck.RemainingMs - elapsed)}",
@@ -87,6 +87,10 @@ public static class Screen
             _ => "not playing"
         };
     }
+
+    // between polls, count down locally from the moment the snapshot was taken
+    private static long Elapsed(DateTime takenAt, DateTime utcNow) =>
+        Math.Max(0, (long)(utcNow - takenAt.ToUniversalTime()).TotalMilliseconds);
 
     private static string Time(long millis)
     {

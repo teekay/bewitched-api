@@ -21,7 +21,12 @@ public sealed record Snapshot(
 }
 
 /// <summary>One deck: what it is doing, and the playlists it has.</summary>
-public sealed record Deck(string State, long PositionMs, long RemainingMs, IReadOnlyList<Playlist> Playlists)
+public sealed record Deck(
+    string State,
+    long PositionMs,
+    long RemainingMs,
+    long PlaylistRemainingMs,
+    IReadOnlyList<Playlist> Playlists)
 {
     private static readonly IReadOnlyList<Track> NoTracks = [];
 

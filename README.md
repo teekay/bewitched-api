@@ -55,7 +55,7 @@ has tracks. One playlist per deck is active: the one the deck plays from.
 {"v":1,"app":"bewitched","platform":"win","appVersion":"2.1.0-beta.5","at":"2026-12-02T21:14:03.120Z",
  "decks":{
    "live":{
-     "state":"playing","positionMs":41000,"remainingMs":131000,
+     "state":"playing","positionMs":41000,"remainingMs":131000,"playlistRemainingMs":1420000,
      "playlists":[
        {"name":"","isActive":true,"tracks":[
          {"path":"/music/Di Sarli/Bahia Blanca.flac","durationMs":172000,"actualBpm":62,"isCortina":false,"isCurrent":true,
@@ -65,9 +65,9 @@ has tracks. One playlist per deck is active: the one the deck plays from.
           "meta":{"title":"El amanecer","artist":"Carlos Di Sarli","genre":"Tango","year":"1954","…":"…"}}
        ]}
      ]},
-   "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,
+   "cortinas":{"state":"stopped","positionMs":0,"remainingMs":0,"playlistRemainingMs":0,
                "playlists":[{"name":"","isActive":true,"tracks":[]}]},
-   "staging":{"state":"stopped","positionMs":0,"remainingMs":0,
+   "staging":{"state":"stopped","positionMs":0,"remainingMs":0,"playlistRemainingMs":0,
               "playlists":[
                 {"name":"Preparation","isActive":false,"tracks":[]},
                 {"name":"Valses 1935.m3u8","isActive":true,"tracks":[]}
@@ -93,6 +93,7 @@ Each deck:
 | `state` | `playing`, `paused`, `waiting` or `stopped` |
 | `positionMs` | Position in the current track. `0` unless playing or paused |
 | `remainingMs` | The countdown the DJ sees: time left in the track while playing, time left in the gap while waiting, `0` when stopped |
+| `playlistRemainingMs` | The DJ's "time left in the playlist" figure for the active playlist: the rest of the current track, the tracks after it at their adjusted tempo, and the pauses between them. A cortina the app will fade out early counts only up to its fade-out |
 | `playlists` | The deck's playlists. `live` and `cortinas` have one. `staging` has every playlist the DJ has open: the first is always the staging playlist itself, the rest are whatever else is open |
 
 Each playlist:
@@ -141,7 +142,8 @@ Things to know:
   the run of tracks between two cortinas; see `NowPlaying.Demo/Tanda.cs`.
 - **There is no "orchestra" or "singer" tag.** Use `artist`, `albumArtist`, `conductor`
   or `grouping` in `meta`, depending on how the DJ tags their music.
-- **Count down yourself between polls**: `remainingMs` minus the time passed since `at`.
+- **Count down yourself between polls**: `remainingMs` and `playlistRemainingMs`, minus the
+  time passed since `at`.
 
 New fields, decks and playlists may appear at any time without `v` changing. If a field is removed
 or changes meaning, `v` goes up.
