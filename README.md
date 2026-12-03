@@ -15,7 +15,7 @@ This repository holds the description of the API and a small demo client you can
 - **Same computer only.** Nothing is opened to the network.
 - **Off by default.** The DJ switches it on in the app:
   *Settings → CONNECTED → "Let other programs on this computer read the playlist and what
-  is playing"*. The address appears under the toggle.
+  is playing"*.
 - **Ask and get an answer.** Your program connects, the app sends one snapshot of the
   current state and hangs up. To stay up to date, ask again about once a second.
 
